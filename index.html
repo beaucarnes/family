@@ -340,7 +340,7 @@ async function boot(){
 }
 const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),tabs=['Tree','Artifacts','Timeline','Places','Stories'];
 let leads=false,showPhotos=true,curPage=0,z=0,focusId=1;
-const portraits={'1':26};
+const portraits={'1':26,'maynard':80,'verona':81,'milo':82,'bessie':83,'albert':84,'jhnoteware':85,'mjlangworthy':86};
 const av=(id,cls='av-sm')=>showPhotos&&portraits[String(id)]&&photos[portraits[String(id)]]?`<img class="${cls}" src="${photos[portraits[String(id)]]}" alt="">`:'';
 let modalStack=[],modalCur=null;
 dlg.addEventListener('close',()=>{modalStack=[];modalCur=null});
@@ -577,14 +577,20 @@ function tree(){if(mode==='Circle')return circle();
 }
 let resizeTimer;
 let prevWidth=innerWidth;window.addEventListener('resize',()=>{if(innerWidth===prevWidth)return;prevWidth=innerWidth;clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if($('#stage'))tree()},180)});
-let indexView=false,term='';
+let indexView=false,allArtifacts=false,term='';
 function matches(i){return (S[i].slice(0,4).join(' ')+' '+all.filter(x=>x.s.includes(i)).map(x=>x.n).join(' ')).toLowerCase().includes(term.toLowerCase())}
+function artifactInFocus(i){if(allArtifacts)return true;let set=focusLineageSet();return all.some(x=>x.s.includes(i)&&set.has(String(x.i)))}
 function collection(){
-let ids=S.map((_,i)=>i).filter(i=>sourceOK(i)&&(indexView||photos[i])&&matches(i)).sort((a,b)=>(parseInt(S[a][0])||9999)-(parseInt(S[b][0])||9999));
+let ids=S.map((_,i)=>i).filter(i=>sourceOK(i)&&artifactInFocus(i)&&(indexView||photos[i])&&matches(i)).sort((a,b)=>(parseInt(S[a][0])||9999)-(parseInt(S[b][0])||9999));
 if(!ids.length)return '<p>No matches here. Try a surname or a year, or switch views.</p>';
 return indexView?ids.map(src).join(''):'<div class="gallery">'+ids.map(k=>`<button onclick="record(${k})"><img loading="lazy" src="${photos[k]}" alt=""><small>${S[k][0]}</small><strong>${S[k][1]}</strong></button>`).join('')+'</div>'
 }
-function artifacts(){return `<div class="switch"><button class="${indexView?'':'on'}" onclick="indexView=false;page(1)">Gallery · ${Object.keys(photos).length}</button><button class="${indexView?'on':''}" onclick="indexView=true;page(1)">Source index · ${S.filter((s,i)=>sourceOK(i)).length}</button><input type="search" id="filter" placeholder="Name, year or keyword" aria-label="Filter artifacts" oninput="term=this.value;$('#collection').innerHTML=collection()"></div><p>${indexView?'All sources, including family recollections and records without scans.':'Select an image to see the people and stories connected to it. All images are saved offline.'}</p><div id="collection">${collection()}</div>`}
+function artifacts(){
+let pool=S.map((_,i)=>i).filter(i=>sourceOK(i)),visPool=pool.filter(artifactInFocus);
+let galVis=visPool.filter(i=>photos[i]).length,galAll=pool.filter(i=>photos[i]).length;
+let scope=allArtifacts?`Showing all ${indexView?pool.length:galAll} · <button style="padding:3px 9px;font-size:12px" onclick="allArtifacts=false;page(1)">Filter to ${P[focusId].n}</button>`:`Showing ${indexView?visPool.length:galVis} of ${indexView?pool.length:galAll} for ${P[focusId].n}${(indexView?visPool.length<pool.length:galVis<galAll)?` · <button style="padding:3px 9px;font-size:12px" onclick="allArtifacts=true;page(1)">Show all</button>`:''}`;
+return `<div class="switch"><button class="${indexView?'':'on'}" onclick="indexView=false;page(1)">Gallery · ${galVis}</button><button class="${indexView?'on':''}" onclick="indexView=true;page(1)">Source index · ${visPool.length}</button><input type="search" id="filter" placeholder="Name, year or keyword" aria-label="Filter artifacts" oninput="term=this.value;$('#collection').innerHTML=collection()"></div><p style="font:13px system-ui;color:#53665c">${scope}</p><p>${indexView?'All sources, including family recollections and records without scans.':'Select an image to see the people and stories connected to it. All images are saved offline.'}</p><div id="collection">${collection()}</div>`
+}
 function page(i){curPage=i;focusBar();$('nav').innerHTML=tabs.map((t,k)=>'<button class="'+(i==k?'on':'')+'" onclick="page('+k+')">'+t+'</button>').join('');scrollTo(0,0);if(i===4)return reader();if(!i)return tree();let h='<small>Family archive　 /　0'+(i+1)+'</small><h1>'+['','Artifacts','A family chronology','Places in the records','The road to Basin City'][i]+'</h1>';
 if(i===1)h+=artifacts();
 if(i==2||i==3){
