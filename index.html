@@ -306,7 +306,7 @@ async function boot(){
  const SQL=await initSqlJs();
  const dbEl=$('#database'),encoded=dbEl?dbEl.textContent.trim():'';
  let dataBytes;
- if(encoded&&encoded!==''){
+ if(encoded.length>32){
    dataBytes=new Uint8Array(encoded.length/4*3-(encoded.endsWith('==')?2:encoded.endsWith('=')?1:0));
    for(let offset=0,k=0;offset<encoded.length;offset+=262144){
      const chunk=atob(encoded.slice(offset,offset+262144));
@@ -496,7 +496,7 @@ st.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey)return;e.pr
  e.onmouseleave=e.onblur=()=>main.querySelectorAll('.lit').forEach(b=>b.classList.remove('lit'))
  }
 }
-function tree(){if(mode==='Circle')return circle();if(maternal())return kidsTree();
+function tree(){if(mode==='Circle')return circle();
  const f=String(focusId),vis=x=>(leads||!x.lead)&&allowed(x),colW=248,rowH=92;
  const vParents=k=>parents(k).filter(vis),vChildren=k=>children(k).filter(vis);
  const spousesOf=k=>all.filter(s=>s.i!==k&&vis(s)&&!((k==='12'&&s.i==='12a')||(k==='12a'&&s.i==='12'))&&(edges.some(([a,b,t])=>t==='former spouse'&&((a===k&&b===s.i)||(b===k&&a===s.i)))||vChildren(k).some(c=>parents(c.i).some(p=>p.i===s.i))));
@@ -569,9 +569,9 @@ function tree(){if(mode==='Circle')return circle();if(maternal())return kidsTree
   else if(L.type==='spouse')lines+=`<path stroke="${L.dashed?'#999':'#a68464'}" ${L.dashed?'stroke-dasharray="3 4"':''} d="M${L.x1+ox} ${L.y1+oy} V${L.y2+oy}"/>`;
  }
  for(let k of Object.keys(pos)){
-  let x=P[k],{u,v}=pos[k],hUp=k===f?0:countUp(k),hDown=k===f?0:countDown(k),img=av(k,'av');
+  let x=P[k],{u,v}=pos[k],hUp=k===f?0:countUp(k),hDown=k===f?0:countDown(k),img=av(k,'av'),mat=x.branch==='jeffers'||k==='teagan'?'maternal':'';
   let badges=(hUp?`<b class="more more-r" role="button" tabindex="0" title="Focus on ${x.n} to view ${hUp} more ancestor${hUp>1?'s':''}" onclick="event.stopPropagation();setFocus('${k}')">+${hUp} ▸</b>`:'')+(hDown?`<b class="more more-l" role="button" tabindex="0" title="Focus on ${x.n} to view ${hDown} more descendant${hDown>1?'s':''}" onclick="event.stopPropagation();setFocus('${k}')">◂ +${hDown}</b>`:'');
-  cards+=`<button data-id="${k}" class="card ${x.lead?'lead':''} ${cls[k]||''} ${img?'has-av':''}" style="left:${u}px;top:${v-36}px" onclick="show('${k}')">${img}<div class="ctext">${x.n}<span></span></div>${badges}</button>`
+  cards+=`<button data-id="${k}" class="card ${x.lead?'lead':''} ${cls[k]||''} ${mat} ${img?'has-av':''}" style="left:${u}px;top:${v-36}px" onclick="show('${k}')">${img}<div class="ctext">${x.n}<span></span></div>${badges}</button>`
  }
  renderTree(pos,w,h,lines,cards)
 }
@@ -587,10 +587,17 @@ return indexView?ids.map(src).join(''):'<div class="gallery">'+ids.map(k=>`<butt
 function artifacts(){return `<div class="switch"><button class="${indexView?'':'on'}" onclick="indexView=false;page(1)">Gallery · ${Object.keys(photos).length}</button><button class="${indexView?'on':''}" onclick="indexView=true;page(1)">Source index · ${S.filter((s,i)=>sourceOK(i)).length}</button><input type="search" id="filter" placeholder="Name, year or keyword" aria-label="Filter artifacts" oninput="term=this.value;$('#collection').innerHTML=collection()"></div><p>${indexView?'All sources, including family recollections and records without scans.':'Select an image to see the people and stories connected to it. All images are saved offline.'}</p><div id="collection">${collection()}</div>`}
 function page(i){curPage=i;focusBar();$('nav').innerHTML=tabs.map((t,k)=>'<button class="'+(i==k?'on':'')+'" onclick="page('+k+')">'+t+'</button>').join('');scrollTo(0,0);if(i===4)return reader();if(!i)return tree();let h='<small>Family archive　 /　0'+(i+1)+'</small><h1>'+['','Artifacts','A family chronology','Places in the records','The road to Basin City'][i]+'</h1>';
 if(i===1)h+=artifacts();
-if(i==2||i==3){h+='<p>Ochre marks events from a provisional family history.'+(i==3?' Locations are approximate. Choose a dot or a place below.':'')+'</p>';if(i==3)h+='<svg viewBox="0 0 960 540" width="100%"><path fill="#dce6d9" stroke="#fffdf7" d="'+M+'"/>'+E.map(([d,n,k,x,y,l])=>!x?'':'<circle class="pin" onclick="show('+k+')" cx="'+((x+125)*16)+'" cy="'+((50-y)*20)+'" r="7" stroke="white" fill="'+(P[k].lead?'#ad6733':'#154d40')+'"><title>'+l+' · '+n+'</title></circle>').join('')+'</svg>';h+=E.filter(e=>i==2||e[3]).map(([d,n,k,x,y,l])=>row('<em>'+d+'</em>'+(i==2?n:l),'show('+k+')',i==2?l:n,P[k].lead?'lead':'')).join('');if(i==3)h+='<a href="https://github.com/PublicaMundi/MappingAPI">State outlines · PublicaMundi</a>'}
+if(i==2||i==3){
+ let set=focusLineageSet(),evPool=E.filter(e=>allowed(P[e[2]])&&(i==2||e[3])),evVis=allEvents?evPool:evPool.filter(e=>set.has(String(e[2])));
+ let evNote=allEvents?`Showing all ${evPool.length} events · <button style="padding:3px 9px;font-size:12px" onclick="allEvents=false;page(${i})">Filter to ${P[focusId].n}</button>`:`Showing ${evVis.length} of ${evPool.length} events for ${P[focusId].n}${evVis.length<evPool.length?` · <button style="padding:3px 9px;font-size:12px" onclick="allEvents=true;page(${i})">Show all</button>`:''}`;
+ h+='<p style="font:13px system-ui;color:#53665c">'+evNote+'</p><p>Ochre marks events from a provisional family history.'+(i==3?' Locations are approximate. Choose a dot or a place below.':'')+'</p>';
+ if(i==3)h+='<svg viewBox="0 0 960 540" width="100%"><path fill="#dce6d9" stroke="#fffdf7" d="'+M+'"/>'+evVis.map(([d,n,k,x,y,l])=>!x||x<-125||x>-65||y<24||y>50?'':'<circle class="pin" onclick="show(\''+k+'\')" cx="'+((x+125)*16)+'" cy="'+((50-y)*20)+'" r="7" stroke="white" fill="'+(P[k].lead?'#ad6733':P[k].branch==='jeffers'?'#9b6b3e':'#154d40')+'"><title>'+l+' · '+n+'</title></circle>').join('')+'</svg>';
+ h+=evVis.length?evVis.map(([d,n,k,x,y,l])=>row('<em>'+d+'</em>'+(i==2?n:l),"show('"+k+"')",i==2?l:n,P[k].lead?'lead':'')).join(''):'<p>No events recorded in this branch yet.</p>';
+ if(i==3)h+='<a href="https://github.com/PublicaMundi/MappingAPI">State outlines · PublicaMundi</a>'
+}
 main.innerHTML='<section class="'+(i==4?'story':'')+'">'+h+'</section>';if(i==1)$('#filter').value=term;scrollTo(0,0)}
 let stories;
-let chapter=0,allStories=false;
+let chapter=0,allStories=false,allEvents=false;
 function focusLineageSet(f=String(focusId)){
  let s=new Set([f]);
  let q=[f];while(q.length){let k=q.pop();for(let p of parents(k))if(allowed(p)&&!s.has(p.i)){s.add(p.i);q.push(p.i)}}
