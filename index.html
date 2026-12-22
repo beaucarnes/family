@@ -340,7 +340,7 @@ async function boot(){
 }
 const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),tabs=['Tree','Artifacts','Timeline','Places','Stories'];
 let leads=false,showPhotos=true,curPage=0,z=0,focusId=1;
-const portraits={'1':26,'maynard':80,'verona':81,'milo':82,'bessie':83,'albert':84,'jhnoteware':85,'mjlangworthy':86};
+const portraits={'1':26,'maynard':80,'verona':81,'milo':82,'bessie':83,'albert':84,'jhnoteware':85,'mjlangworthy':86,'edwarddavis':102,'marysmithdavis':103,'johnthomasmorris':104,'frederickbower':105,'coralanphear':106,'rubywaite':107,'josephinejeffers':108,'samuelgerren':109};
 const av=(id,cls='av-sm')=>showPhotos&&portraits[String(id)]&&photos[portraits[String(id)]]?`<img class="${cls}" src="${photos[portraits[String(id)]]}" alt="">`:'';
 let modalStack=[],modalCur=null;
 dlg.addEventListener('close',()=>{modalStack=[];modalCur=null});
