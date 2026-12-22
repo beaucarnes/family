@@ -360,7 +360,7 @@ let mode='Tree',direction='Ancestors',targetId='1';
 const idOf=i=>String(i);
 function lineage(i){
  let q=[[String(i),0,false]],m=new Map;
- for(let [k,d,a] of q){if(m.has(k))continue;m.set(k,[d,a]);for(let p of parents(k))q.push([p.i,d+1,a||p.i.endsWith('a')])}
+ for(let [k,d,a] of q){if(m.has(k))continue;m.set(k,[d,a]);for(let p of parents(k))q.push([p.i,d+1,a||edges.some(([c,par,t])=>c==k&&par==p.i&&t==='adoptive')])}
  return m
 }
 function relationship(i){
